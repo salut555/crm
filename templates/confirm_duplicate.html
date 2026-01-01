@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block content %}
+  <h2>Doublons potentiels détectés</h2>
+  <p>Nous avons trouvé des prospects ressemblants. Ouvrir la fiche existante ou créer quand même ?</p>
+
+  <div class="list-group mb-3">
+    {% for c in candidates %}
+      <a class="list-group-item list-group-item-action" href="{{ url_for('prospect_detail', pid=c.id) }}">
+        <strong>{{ c.nom }} {{ c.prenom }}</strong> — {{ c.telephone }} — {{ c.mail }}
+      </a>
+    {% endfor %}
+  </div>
+
+  <form method="post">
+    <!-- re-post all fields from the form (we receive them in `form` mapping) -->
+    {% for k, v in form.items() %}
+      <input type="hidden" name="{{ k }}" value="{{ v }}">
+    {% endfor %}
+    <input type="hidden" name="confirm" value="1">
+    <button class="btn btn-danger">Créer quand même</button>
+    <a class="btn btn-secondary ms-2" href="{{ url_for('prospects_list') }}">Annuler</a>
+  </form>
+{% endblock %}

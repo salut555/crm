@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% block content %}
+  <h2>Offres</h2>
+  <div class="mb-3">
+    <form class="row g-2">
+      <div class="col-auto">
+        <select name="user_id" class="form-select form-select-sm">
+          <option value="">Tous les commerciaux</option>
+          {% for u in users %}
+            <option value="{{ u.id }}">{{ u.username }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-auto">
+        <select name="status" class="form-select form-select-sm">
+          <option value="">Tous statuts</option>
+          {% for s in statuses %}
+            <option value="{{ s }}">{{ s }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-auto">
+        <button class="btn btn-sm btn-primary">Filtrer</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="mb-3 text-end">
+    <button class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#offerModal">Ajouter une offre</button>
+  </div>
+
+  {% if offers %}
+    <ul class="list-group">
+      {% for o in offers %}
+        <li class="list-group-item d-flex justify-content-between align-items-start">
+          <div>
+            <div><strong>{{ o.title }}</strong> <small class="text-muted">{{ o.status or '' }}</small></div>
+            <div class="small">Prospect: <a href="{{ url_for('prospect_detail', pid=o.prospect_id) }}">{{ o.prospect.nom }} {{ o.prospect.prenom }}</a></div>
+            <div class="small">Montant: {{ o.amount or '-' }}</div>
+            <div class="small">Créé: {{ o.created_at.strftime('%Y-%m-%d') }}</div>
+            <div class="small">Par: {{ o.user.username if o.user else '-' }}</div>
+          </div>
+          <div>
+            <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('edit_offer', oid=o.id) }}">Éditer</a>
+            <form method="post" action="{{ url_for('delete_offer', oid=o.id) }}" style="display:inline" onsubmit="return confirm('Supprimer cette offre ?');">
+              <button class="btn btn-sm btn-outline-danger">Suppr.</button>
+            </form>
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="alert alert-info">Aucune offre pour le moment.</div>
+  {% endif %}
+
+  <!-- Modal create offer -->
+  <div class="modal fade" id="offerModal" tabindex="-1" aria-labelledby="offerModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <form method="post" action="{{ url_for('offers_create') }}">
+          <div class="modal-header">
+            <h5 class="modal-title" id="offerModalLabel">Ajouter une offre</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <div class="mb-2">
+              <label class="form-label">Prospect</label>
+              <select name="prospect_id" class="form-select" required>
+                <option value="">Choisir un prospect</option>
+                {% for p in prospects %}
+                  <option value="{{ p.id }}">{{ p.nom }} {{ p.prenom }} ({{ p.telephone or '-' }})</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="mb-2">
+              <label class="form-label">Titre</label>
+              <input name="title" class="form-control" required />
+            </div>
+            <div class="mb-2">
+              <label class="form-label">Montant</label>
+              <input name="amount" class="form-control" />
+            </div>
+            <div class="mb-2">
+              <label class="form-label">Statut</label>
+              <input name="status" class="form-control" />
+            </div>
+            <div class="mb-2">
+              <label class="form-label">Description</label>
+              <textarea name="description" class="form-control"></textarea>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+            <button type="submit" class="btn btn-primary">Créer</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+{% endblock %}

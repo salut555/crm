@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block content %}
+  <h2>Modifier RDV</h2>
+  <div class="card">
+    <div class="card-body">
+      <form method="post">
+        <div class="mb-2">
+          <label class="form-label">Date et heure</label>
+          <input name="scheduled_at" type="datetime-local" class="form-control" value="{{ a.scheduled_at.strftime('%Y-%m-%dT%H:%M') if a.scheduled_at else '' }}" required />
+        </div>
+        <div class="mb-2">
+          <label class="form-label">Note</label>
+          <input name="note" class="form-control" value="{{ a.note or '' }}" />
+        </div>
+        <div>
+          <button class="btn btn-primary">Enregistrer</button>
+          <a class="btn btn-link" href="{{ url_for('prospect_detail', pid=a.prospect_id) }}">Annuler</a>
+        </div>
+      </form>
+    </div>
+  </div>
+{% endblock %}

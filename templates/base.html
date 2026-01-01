@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Mini CRM</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-..." crossorigin="anonymous">
+    <link rel="stylesheet" href="/static/style.css">
+  </head>
+  <body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+      <div class="container-fluid">
+        <a class="navbar-brand" href="{{ url_for('index') }}">Mini CRM</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+          {% if g.user %}
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('prospects_list') }}">Prospects</a></li>
+            <li class="nav-item"><a class="nav-link" href="{% if g.user and g.user.is_admin %}{{ url_for('admin_messages') }}{% else %}{{ url_for('user_messages') }}{% endif %}">Messages</a></li>
+            {% if g.user and g.user.is_admin %}
+              <li class="nav-item"><a class="nav-link" href="{{ url_for('upload') }}">Importer</a></li>
+              <li class="nav-item"><a class="nav-link" href="{{ url_for('export_csv') }}">Exporter CSV</a></li>
+            {% endif %}
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('agenda') }}">Agenda</a></li>
+            <li class="nav-item"><a class="nav-link" href="{{ url_for('offers_list') }}">Offres</a></li>
+            {% if g.user and g.user.is_admin %}
+              <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_users') }}">Utilisateurs</a></li>
+              <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_settings') }}">Paramètres</a></li>
+            {% endif %}
+          </ul>
+          {% endif %}
+          <div class="d-flex align-items-center">
+            {% if g.user %}
+              <div class="me-3 nav-clock">
+                <span class="label" id="clock-paris" title="Heure à Paris">🇫🇷 <span class="time">--:--:--</span></span>
+                <span class="label" id="clock-jerusalem" title="Heure à Jérusalem">🇮🇱 <span class="time">--:--:--</span></span>
+                <span class="toggle text-white" id="clock-toggle" title="Cacher/Montrer les horloges">🕒</span>
+              </div>
+              <div class="me-3 text-white">Connecté: <strong>{{ g.user.username }}</strong></div>
+              <div class="me-2 message-badge">
+                <a class="btn btn-outline-light btn-sm" id="messages-button" href="{{ url_for('user_messages') }}">Messages</a>
+                <span id="messages-unread" class="unread-count" style="display:none">0</span>
+              </div>
+              <a class="btn btn-outline-light btn-sm" href="{{ url_for('logout') }}">Déconnexion</a>
+            {% else %}
+              <a class="btn btn-outline-light btn-sm" href="{{ url_for('login') }}">Connexion</a>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <main class="container py-4">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div>
+            {% for category, message in messages %}
+              <div class="alert alert-{{ 'warning' if category=='error' else category }}" role="alert">{{ message }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="container mt-4">
+      <p class="text-muted"></p>
+    </footer>
+
+    <!-- Bootstrap JS (bundle includes Popper) -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+    
+    <!-- Message toast container and polling for new messages -->
+    <div id="toast-container" class="toast-notify" aria-live="polite" aria-atomic="true"></div>
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js" integrity="" crossorigin="anonymous"></script>
+    <script>
+      // play a short beep
+      function playBeep(){
+        try{
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.type = 'sine'; o.frequency.value = 880;
+          o.connect(g); g.connect(ctx.destination);
+          g.gain.value = 0.001;
+          o.start();
+          g.gain.exponentialRampToValueAtTime(0.2, ctx.currentTime + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.45);
+          o.stop(ctx.currentTime + 0.5);
+        }catch(e){ /* ignore */ }
+      }
+
+      let lastSeenIds = new Set();
+      // Socket.IO real-time connection (preferred)
+      let socket = null;
+      {% if g.user %}
+      try{
+        socket = io();
+        socket.on('connect', function(){ socket.emit('register', {user_id: {{ g.user.id }}}); });
+        socket.on('new_message', function(m){
+          if(!lastSeenIds.has(m.id)){
+            lastSeenIds.add(m.id);
+            playBeep();
+            showToast(m.title || 'Nouveau message', m.content.slice(0,140), '/messages');
+            const badge = document.getElementById('messages-unread'); if(badge){ badge.style.display='inline-block'; badge.textContent = parseInt(badge.textContent||'0')+1 }
+          }
+        });
+        socket.on('unread_count', function(d){ const badge = document.getElementById('messages-unread'); if(badge){ if(d.count>0){ badge.style.display='inline-block'; badge.textContent = d.count } else { badge.style.display='none' } } });
+      }catch(e){ console.log('socket load failed', e) }
+      {% endif %}
+      // Polling fallback to catch unread messages if socket fails or recipient temporarily offline
+      {% if g.user %}
+      async function pollUnread(){
+        try{
+          const r = await fetch('/api/messages/unread'); if(!r.ok) return;
+          const arr = await r.json();
+          const badge = document.getElementById('messages-unread');
+          if(arr && arr.length){
+            arr.forEach(m=>{ if(!lastSeenIds.has(m.id)){ lastSeenIds.add(m.id); showToast(m.title||'Nouveau message', m.content||'', '/messages'); } });
+            if(badge){ badge.style.display='inline-block'; badge.textContent = arr.length }
+          } else { if(badge){ badge.style.display='none' } }
+        }catch(e){ /* ignore */ }
+      }
+      // run immediately and then every 10s as fallback
+      pollUnread();
+      setInterval(pollUnread, 10000);
+      {% endif %}
+      function showToast(title, body, onclickUrl){
+        const id = 't' + Date.now();
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        toast.className = 'toast show bg-white border shadow-sm p-3';
+        toast.id = id;
+        toast.innerHTML = `<div class="d-flex"><div class="flex-grow-1"><strong>${title}</strong><div class="small text-muted">${body}</div></div><div><button class="btn-close ms-3"></button></div></div>`;
+        toast.addEventListener('click', function(e){ if(onclickUrl){ window.location = onclickUrl; } });
+        container.appendChild(toast);
+        setTimeout(()=>{ toast.remove(); }, 12000);
+      }
+
+      {% if g.user %}
+      // Chat UI: floating button, panel, and conversation windows (only for authenticated users)
+      const chatState = { openConvo: null, users: [] };
+      function createChatHtml(){
+        if(document.getElementById('chat-root')) return;
+        const root = document.createElement('div'); root.id='chat-root'; root.style.position='fixed'; root.style.right='18px'; root.style.bottom='18px'; root.style.zIndex=2500; document.body.appendChild(root);
+        root.innerHTML = `
+          <div id="chat-button" style="width:52px;height:52px;border-radius:26px;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 12px rgba(2,6,23,0.2);">💬</div>
+          <div id="chat-panel" style="display:none;width:320px;height:420px;background:#fff;border:1px solid rgba(0,0,0,0.08);border-radius:8px;overflow:hidden;margin-top:8px;">
+            <div style="display:flex;border-bottom:1px solid rgba(0,0,0,0.06);">
+              <input id="chat-search" placeholder="Rechercher..." style="flex:1;padding:8px;border:0;outline:none" />
+            </div>
+            <div id="chat-users" style="overflow:auto;height:320px;"></div>
+          </div>
+          <div id="chat-window" style="display:none;position:fixed;right:360px;bottom:18px;width:360px;height:460px;background:#fff;border:1px solid rgba(0,0,0,0.08);border-radius:8px;box-shadow:0 6px 20px rgba(2,6,23,0.12);">
+            <div id="chat-header" style="padding:8px;border-bottom:1px solid rgba(0,0,0,0.06);font-weight:600"></div>
+            <div id="chat-messages" style="height:340px;overflow:auto;padding:12px"></div>
+            <div style="padding:8px;border-top:1px solid rgba(0,0,0,0.06);display:flex;gap:8px;">
+              <input id="chat-input" style="flex:1;padding:8px;border:1px solid #e6e9ee;border-radius:6px;" placeholder="Écrire un message..." />
+              <button id="chat-send" class="btn btn-primary btn-sm">Envoyer</button>
+            </div>
+          </div>
+        `;
+        document.getElementById('chat-button').addEventListener('click', ()=>{ const panel=document.getElementById('chat-panel'); panel.style.display = panel.style.display==='none'? 'block':'none'; if(panel.style.display==='block') loadUsers(); });
+      }
+
+      async function loadUsers(){
+        try{
+          const r = await fetch('/api/conversations'); if(!r.ok) return; const arr = await r.json(); chatState.users = arr; renderUsers(arr);
+        }catch(e){ console.log('users err', e) }
+      }
+
+      function renderUsers(users){
+        const el = document.getElementById('chat-users'); el.innerHTML='';
+        users.forEach(u=>{
+          const item = document.createElement('div'); item.style.padding='8px'; item.style.borderBottom='1px solid rgba(0,0,0,0.03)'; item.style.cursor='pointer';
+          item.innerHTML = `<div style="display:flex;justify-content:space-between"><div><strong>${u.username}</strong><div class=\"small text-muted\">${u.last_content||''}</div></div><div>${u.unread?'<span class="badge bg-danger">'+u.unread+'</span>':''}</div></div>`;
+          item.addEventListener('click', ()=>{ openConversation(u.id,u.username); document.getElementById('chat-panel').style.display='none'; });
+          el.appendChild(item);
+        });
+      }
+
+      async function openConversation(uid, uname){
+        chatState.openConvo = uid; const win = document.getElementById('chat-window'); win.style.display='block'; document.getElementById('chat-header').textContent = uname;
+        const r = await fetch('/api/conversations/'+uid); if(!r.ok) return; const msgs = await r.json(); const box = document.getElementById('chat-messages'); box.innerHTML='';
+        msgs.forEach(m=>{ appendMessage(m); });
+        box.scrollTop = box.scrollHeight;
+        // mark conversation as read on server and hide badge
+        try{ await fetch('/api/conversations/'+uid+'/mark_read', { method: 'POST' }); const badge = document.getElementById('messages-unread'); if(badge) badge.style.display='none'; }catch(e){}
+      }
+
+      function formatTime(iso){ try{ if(!iso) return ''; const d = new Date(iso); return d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } }
+
+      function appendMessage(m){
+        const box = document.getElementById('chat-messages'); const own = (m.from === {{ g.user.id }});
+        const time = formatTime(m.created_at);
+        const bubble = document.createElement('div'); bubble.style.marginBottom='8px';
+        bubble.innerHTML = `<div style=\"display:flex;justify-content:${own?'flex-end':'flex-start'}\"><div style=\"background:${own? 'var(--primary)': '#f1f5f9'};color:${own? '#fff':'#000'};padding:8px;border-radius:8px;max-width:80%\"><div>${m.content}</div><div class=\\"small text-muted mt-1\\" style=\\"font-size:0.75rem;text-align:${own?'right':'left'}\\">${time}</div></div></div>`;
+        box.appendChild(bubble);
+        box.scrollTop = box.scrollHeight;
+      }
+
+      document.addEventListener('click', ()=>{});
+
+      document.addEventListener('DOMContentLoaded', ()=>{ createChatHtml();
+        const sendFn = ()=>{ const to = chatState.openConvo; const inp = document.getElementById('chat-input'); if(!to) return; const content = inp.value.trim(); if(!content) return; if(typeof socket !== 'undefined' && socket){ socket.emit('send_message', {to: to, content: content}); } inp.value=''; };
+        document.getElementById('chat-send').addEventListener('click', sendFn);
+        document.getElementById('chat-input').addEventListener('keydown', function(e){ if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); sendFn(); } });
+      });
+
+      // Socket handlers integrated above will also populate messages/new_message
+      try{ if(typeof socket !== 'undefined' && socket){
+        socket.on('new_message', function(m){
+          // if open and matches, append, else show toast
+          if(chatState.openConvo && chatState.openConvo === m.sender){ appendMessage({from: m.sender, from_id: m.sender_id, content: m.content, created_at: m.created_at}); }
+          else { showToast(m.title || 'Nouveau message', m.content.slice(0,140), '/messages'); }
+        });
+        socket.on('message_sent', function(m){ if(chatState.openConvo===m.to){ appendMessage({from: {{ g.user.id }}, from_id: m.sender_id, content: m.content, created_at: m.created_at}); } });
+      }}catch(e){}
+      {% endif %}
+
+      {% if g.user %}
+      // Clocks visible in the navbar for authenticated users
+      function updateClocks(){
+        try{
+          const now = new Date();
+          const fmtParis = new Intl.DateTimeFormat('fr-FR', {hour:'2-digit',minute:'2-digit',second:'2-digit',timeZone:'Europe/Paris'});
+          const fmtJeru = new Intl.DateTimeFormat('fr-FR', {hour:'2-digit',minute:'2-digit',second:'2-digit',timeZone:'Asia/Jerusalem'});
+          const elP = document.getElementById('clock-paris');
+          const elJ = document.getElementById('clock-jerusalem');
+          if(elP){ const t = elP.querySelector('.time'); if(t) t.textContent = fmtParis.format(now); }
+          if(elJ){ const t = elJ.querySelector('.time'); if(t) t.textContent = fmtJeru.format(now); }
+        }catch(e){ /* ignore */ }
+      }
+      // toggle visibility persisted in localStorage
+      (function(){
+        const root = document.getElementById('clock-paris')?.closest('.nav-clock');
+        const toggle = document.getElementById('clock-toggle');
+        function applyVisible(v){ if(!root) return; root.style.display = v ? 'inline-flex' : 'none'; }
+        let visible = true;
+        try{ const s = localStorage.getItem('navClocksVisible'); if(s!==null) visible = s === '1'; }catch(e){}
+        applyVisible(visible);
+        if(toggle){ toggle.addEventListener('click', ()=>{ visible = !visible; try{ localStorage.setItem('navClocksVisible', visible ? '1':'0'); }catch(e){}; applyVisible(visible); }); }
+      })();
+      updateClocks();
+      setInterval(updateClocks, 1000);
+      {% endif %}
+
+    </script>
+  </body>
+</html>

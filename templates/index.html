@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+{% block content %}
+  <section class="dashboard">
+    <div class="alert alert-info text-center mb-3">
+      <strong>Tableau de bord</strong>
+    </div>
+
+    <div class="row mb-4">
+      <div class="col-md-4">
+        <div class="card mb-3">
+          <div class="card-body">
+            <h6 class="card-title">Total prospects</h6>
+            <div class="display-6">{{ stats.total }}</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card mb-3">
+          <div class="card-body">
+            <h6 class="card-title">Heure</h6>
+            <div class="small text-muted">France (Paris): <span id="time-paris">--:--:--</span></div>
+            <div class="small text-muted">Israël (Jérusalem): <span id="time-jerusalem">--:--:--</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-8">
+        <div class="card mb-3">
+          <div class="card-body">
+            <h6 class="card-title">Statuts</h6>
+            {% for s, count in stats.per_status.items() %}
+              <span class="badge bg-{{ status_colors.get(s,'secondary') }} me-2">{{ s }}: {{ count }}</span>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row mb-4">
+      <div class="col-md-6">
+        <div class="card">
+          <div class="card-header">RDV du jour</div>
+          <div class="card-body">
+            {% if todays_appts %}
+              <ul class="list-unstyled mb-0">
+                {% for a in todays_appts %}
+                  <li class="mb-2">
+                    <strong>{{ a.scheduled_at.strftime('%H:%M') }}</strong> — <a href="{{ url_for('prospect_detail', pid=a.prospect_id) }}">{{ a.prospect.nom or '' }} {{ a.prospect.prenom or '' }}</a>
+                    {% if a.user %}<small class="text-muted"> — {{ a.user.username }}</small>{% endif %}
+                  </li>
+                {% endfor %}
+              </ul>
+            {% else %}
+              <div>Aucun RDV prévu aujourd'hui.</div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="col-md-6">
+        <div class="card">
+          <div class="card-header">Notes personnelles</div>
+          <div class="card-body">
+            <form method="post" action="{{ url_for('save_personal_note') }}">
+              <div class="mb-2">
+                <textarea name="content" rows="6" class="form-control" placeholder="Vos notes privées...">{{ personal_note.content if personal_note else '' }}</textarea>
+              </div>
+              <div class="d-flex justify-content-end">
+                <button class="btn btn-sm btn-primary">Sauvegarder</button>
+              </div>
+            </form>
+            <div class="mt-3 text-muted small">Ces notes sont privées et visibles uniquement par vous et les administrateurs.</div>
+          </div>
+        </div>
+        <div class="card mt-3">
+          <div class="card-header">Météo — Paris</div>
+          <div class="card-body" id="weather-widget">
+            <div>Chargement météo...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {# Debug info removed for production UI #}
+  </section>
+
+  <script>
+    // Fetch simple current weather for Paris using Open-Meteo (no key required)
+    (function(){
+      const el = document.getElementById('weather-widget');
+      fetch('https://api.open-meteo.com/v1/forecast?latitude=48.8566&longitude=2.3522&current_weather=true&timezone=Europe%2FParis')
+        .then(r => r.json())
+        .then(j => {
+          const c = j.current_weather;
+          if (!c) { el.innerText = 'Météo indisponible'; return; }
+          el.innerHTML = `<div><strong>${c.temperature}°C</strong> — Vent ${c.windspeed} km/h</div>`;
+        })
+        .catch(()=>{ el.innerText = 'Erreur de chargement météo'; });
+    })();
+    // Update clocks for Paris and Jerusalem
+    (function(){
+      function updateClocks(){
+        try{
+          const now = new Date();
+          const paris = now.toLocaleString('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          const jer = now.toLocaleString('fr-FR', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          const p = document.getElementById('time-paris');
+          const j = document.getElementById('time-jerusalem');
+          if(p) p.textContent = paris;
+          if(j) j.textContent = jer;
+        }catch(e){ /* ignore */ }
+      }
+      updateClocks();
+      setInterval(updateClocks, 1000);
+    })();
+  </script>
+{% endblock %}

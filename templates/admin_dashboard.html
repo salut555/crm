@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block content %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Admin Dashboard</h2>
+    <a class="btn btn-secondary" href="{{ url_for('export_csv') }}">Exporter tout</a>
+  </div>
+
+  <div class="row">
+    <div class="col-md-4">
+      <div class="card mb-3">
+        <div class="card-body">
+          <h5 class="card-title">Activité récente</h5>
+          <p class="card-text">Dernières modifications effectuées par les utilisateurs.</p>
+        </div>
+      </div>
+      <div class="list-group">
+        {% for user, events in per_user.items() %}
+          <a href="#" class="list-group-item list-group-item-action">
+            <strong>{{ user }}</strong>
+            <div class="small">{{ events|length }} actions récentes</div>
+          </a>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="col-md-8">
+      <div class="card">
+        <div class="card-body">
+          <h5 class="card-title">Flux d'événements</h5>
+          {% if recent %}
+            <ul class="list-unstyled">
+              {% for e in recent %}
+                <li class="mb-2">
+                  <div class="d-flex justify-content-between">
+                    <div>
+                      <strong>{{ e.event_type }}</strong> — {{ e.content }}
+                      <div class="small text-muted">Prospect ID {{ e.prospect_id }} — {{ e.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}{% if e.user %} — {{ e.user.username }}{% endif %}</div>
+                    </div>
+                    <div>
+                      <form method="post" action="{{ url_for('delete_event', eid=e.id) }}" onsubmit="return confirm('Supprimer cet événement ?');">
+                        <button class="btn btn-sm btn-outline-danger">Supprimer</button>
+                      </form>
+                    </div>
+                  </div>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p>Aucune activité récente.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

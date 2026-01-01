@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block content %}
+  <h2>Paramètres du site</h2>
+  <form method="post" enctype="multipart/form-data">
+    <div class="mb-3">
+      <label class="form-label">Texte sur la page de connexion</label>
+      <textarea name="login_message" class="form-control" rows="4">{{ login_message }}</textarea>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Image (affichée sur la page de connexion)</label>
+      {% if login_image %}
+        <div class="mb-2"><img src="{{ login_image }}" style="max-width:240px;max-height:120px;border:1px solid #eee;padding:4px;background:#fff" /></div>
+      {% endif %}
+      <input type="file" name="login_image" class="form-control" accept="image/*" />
+    </div>
+    <button class="btn btn-primary" type="submit">Sauvegarder</button>
+  </form>
+{% endblock %}

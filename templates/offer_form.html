@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block content %}
+  <h2>Modifier l'offre</h2>
+  <div class="card">
+    <div class="card-body">
+      <form method="post">
+        <div class="mb-2">
+          <label class="form-label">Titre</label>
+          <input name="title" class="form-control" value="{{ of.title }}" required />
+        </div>
+        <div class="mb-2">
+          <label class="form-label">Montant</label>
+          <input name="amount" class="form-control" value="{{ of.amount or '' }}" />
+        </div>
+        <div class="mb-2">
+          <label class="form-label">Statut</label>
+          <input name="status" class="form-control" value="{{ of.status or '' }}" />
+        </div>
+        <div class="mb-2">
+          <label class="form-label">Description</label>
+          <textarea name="description" class="form-control">{{ of.description or '' }}</textarea>
+        </div>
+        <div>
+          <button class="btn btn-primary">Enregistrer</button>
+          <a class="btn btn-link" href="{{ url_for('prospect_detail', pid=of.prospect_id) }}">Annuler</a>
+        </div>
+      </form>
+    </div>
+  </div>
+{% endblock %}

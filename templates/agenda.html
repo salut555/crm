@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% block content %}
+  <h2>Agenda</h2>
+
+  <div class="card mb-3">
+    <div class="card-body">
+      <form id="filters" class="row g-2 align-items-end">
+        <div class="col-auto">
+          <label class="form-label small">Commercial</label>
+          <select id="filter-user" name="user_id" class="form-select form-select-sm">
+            <option value="">Tous</option>
+            {% for u in users %}
+              <option value="{{ u.id }}" {% if user_filter and user_filter|int==u.id %}selected{% endif %}>{{ u.username }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-auto">
+          <label class="form-label small">Du</label>
+          <input id="filter-start" name="start" type="date" class="form-control form-control-sm" value="{{ start or '' }}" />
+        </div>
+        <div class="col-auto">
+          <label class="form-label small">Au</label>
+          <input id="filter-end" name="end" type="date" class="form-control form-control-sm" value="{{ end or '' }}" />
+        </div>
+        <div class="col-auto">
+          <button id="apply-filters" class="btn btn-primary btn-sm">Appliquer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="mb-3">
+    <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('prospects_list') }}">Retour aux prospects</a>
+  </div>
+
+  <div id="calendar"></div>
+
+  <noscript>
+    <div class="alert alert-warning mt-3">Le calendrier nécessite JavaScript. Une liste est disponible dans la vue classique.</div>
+  </noscript>
+
+  <!-- FullCalendar from CDN -->
+  <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.css" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js"></script>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      const calendarEl = document.getElementById('calendar');
+      const getParams = () => {
+        const params = new URLSearchParams();
+        const u = document.getElementById('filter-user').value;
+        const s = document.getElementById('filter-start').value;
+        const e = document.getElementById('filter-end').value;
+        if (u) params.set('user_id', u);
+        if (s) params.set('start', s);
+        if (e) params.set('end', e);
+        return params.toString();
+      };
+
+      const calendar = new FullCalendar.Calendar(calendarEl, {
+        initialView: 'dayGridMonth',
+        headerToolbar: { left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,timeGridDay' },
+        events: function(info, successCallback, failureCallback) {
+          const qs = getParams();
+          const url = '/api/appointments' + (qs ? ('?' + qs) : '');
+          fetch(url, { credentials: 'same-origin' })
+            .then(r => r.json())
+            .then(data => successCallback(data))
+            .catch(err => failureCallback(err));
+        },
+        eventClick: function(info) {
+          // let the default navigation happen if url provided
+          if (info.event.url) {
+            // allow navigation
+          }
+        },
+        height: 'auto'
+      });
+
+      calendar.render();
+
+      document.getElementById('apply-filters').addEventListener('click', function(e){
+        e.preventDefault();
+        calendar.refetchEvents();
+      });
+    });
+  </script>
+
+{% endblock %}

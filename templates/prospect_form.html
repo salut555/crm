@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% block content %}
+  {% if p %}
+    <h2>Modifier prospect</h2>
+  {% else %}
+    <h2>Nouveau prospect</h2>
+  {% endif %}
+
+  <form method="post" class="row g-2">
+    <div class="col-md-4">
+      <label>Nom</label>
+      <input class="form-control" name="nom" value="{{ p.nom if p else '' }}">
+    </div>
+    <div class="col-md-4">
+      <label>Prénom</label>
+      <input class="form-control" name="prenom" value="{{ p.prenom if p else '' }}">
+    </div>
+    <div class="col-md-4">
+      <label>Téléphone</label>
+      <input class="form-control" name="telephone" value="{{ p.telephone if p else '' }}">
+    </div>
+    <div class="col-md-6">
+      <label>Email</label>
+      <input class="form-control" name="mail" value="{{ p.mail if p else '' }}">
+    </div>
+    <div class="col-md-6">
+      <label>Campagne</label>
+      <input class="form-control" name="campagne" value="{{ p.campagne if p else '' }}">
+    </div>
+    <div class="col-md-6">
+      <label>Source</label>
+      <input class="form-control" name="source" value="{{ p.source if p else '' }}">
+    </div>
+    {% if users %}
+      <div class="col-md-6">
+        <label>Assigné à</label>
+        <select class="form-select" name="user_id">
+          <option value="">-- Aucun --</option>
+          {% for u in users %}
+            <option value="{{ u.id }}" {% if p and p.user_id==u.id %}selected{% endif %}>{{ u.username }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    {% endif %}
+    <div class="col-md-6">
+      <label>Statut</label>
+      <select class="form-select" name="status">
+        <option value="">-- Aucun --</option>
+        {% for s in status_choices %}
+          <option value="{{ s }}" {% if p and p.status==s %}selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="col-12">
+      <label>Notes (sera ajoutée)</label>
+      <textarea class="form-control" name="notes" rows="4">{{ '' }}</textarea>
+    </div>
+
+    <div class="col-12">
+      <button class="btn btn-primary">Enregistrer</button>
+      <a class="btn btn-secondary ms-2" href="{{ url_for('prospects_list') }}">Annuler</a>
+    </div>
+  </form>
+{% endblock %}

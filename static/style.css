@@ -1,0 +1,80 @@
+:root{
+	--bg: #F5F7FB; /* background */
+	--primary: #006C85; /* main brand color */
+	--success: #34D399;
+	--danger: #EF4444;
+	--alert: #F59E0B;
+	--text: #333333;
+	--muted: #6b7280;
+	--card-border: rgba(16,24,40,0.04);
+}
+
+body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; margin: 0; padding: 0; background: var(--bg); color: var(--text)}
+main { padding: 24px; }
+.notes { white-space: pre-wrap; max-width: 100%; overflow: auto; }
+.flashes { list-style:none; padding:0 }
+.flash { padding:8px; margin-bottom:8px; border-radius:4px }
+.flash.success { background: #e6fffa; color: #064e3b }
+.flash.error { background: #fff1f2; color:#7f1d1d }
+footer { padding:12px 20px; font-size:90%; color:#666 }
+
+/* small helpers */
+.status { display:inline-block; padding:4px 8px; border-radius:6px; font-size:90% }
+.events ul { list-style:none; padding:0 }
+.events li { background:#fff; margin-bottom:8px; padding:12px; border:1px solid #e6e9ee; border-radius:6px }
+.event-content { margin-top:6px; white-space:pre-wrap }
+.small { color:#666; font-size:90%; margin-left:8px }
+.inline-form { display:inline-flex; gap:8px; align-items:center }
+
+/* make tables and forms nicer when Bootstrap isn't enough */
+.table thead th { border-bottom: 2px solid #e9ecef }
+.card-title { margin-bottom: 0.5rem }
+
+/* KPI cards */
+.kpi { background: white; border-radius:8px; padding:16px; box-shadow:0 1px 4px rgba(16,24,40,0.06); border:1px solid var(--card-border) }
+
+/* timeline */
+.timeline { list-style:none; padding:0 }
+.timeline li { position:relative }
+
+/* small responsive tweaks */
+@media (max-width: 768px){
+	main { padding:12px }
+}
+
+/* Navbar color */
+.navbar { background-color: var(--primary) !important }
+
+/* Table visual improvements */
+.table-hover tbody tr:hover { background: #eef7f8 }
+.table td, .table th { vertical-align: middle }
+
+/* Badges clearer */
+.badge { font-weight: 600; padding: 0.45em 0.65em; border-radius: 0.5rem }
+
+/* Message popup / toast */
+.toast-notify { position: fixed; right: 20px; bottom: 20px; z-index: 2000; }
+.message-badge { position: relative; display:inline-block }
+.message-badge .unread-count { position: absolute; top: -6px; right: -8px; background: var(--danger); color: white; font-size: 11px; padding: 2px 6px; border-radius: 999px }
+
+/* Navbar clocks */
+.nav-clock { color: white; font-weight:600; margin-right:10px; display:inline-flex; gap:8px; align-items:center }
+.nav-clock .label { background: rgba(255,255,255,0.08); padding:4px 8px; border-radius:6px; font-size:0.85rem }
+.nav-clock .time { font-family: monospace; font-size:0.9rem }
+.nav-clock .toggle { cursor:pointer; opacity:0.8; font-size:0.85rem }
+
+/* subtle card borders and shadows */
+.card { border: 1px solid var(--card-border) }
+
+/* Small inputs styling */
+.form-control, .form-select { border-radius: 6px }
+
+/* Utilities */
+.text-muted { color: var(--muted) }
+
+
+/* Buttons small spacing */
+.btn-sm { padding: 0.25rem 0.5rem }
+
+/* Make links obvious in table */
+table a { text-decoration: none }

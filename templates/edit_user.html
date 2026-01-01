@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block content %}
+  <h2>Modifier utilisateur</h2>
+  <form method="post">
+    <div class="mb-2">
+      <label class="form-label">Nom d'utilisateur</label>
+      <input class="form-control" name="username" value="{{ user.username }}" required>
+    </div>
+    <div class="mb-2">
+      <label class="form-label">Nouveau mot de passe (laisser vide pour conserver)</label>
+      <input class="form-control" name="password" type="password">
+    </div>
+    <div class="form-check mb-2">
+      <input class="form-check-input" type="checkbox" name="is_admin" id="is_admin" {% if user.is_admin %}checked{% endif %}>
+      <label class="form-check-label" for="is_admin">Administrateur</label>
+    </div>
+    <button class="btn btn-primary" type="submit">Enregistrer</button>
+    <a class="btn btn-secondary" href="{{ url_for('admin_users') }}">Annuler</a>
+  </form>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block content %}
+  <h2>Gestion des utilisateurs</h2>
+  <h3>Créer un utilisateur</h3>
+  <form method="post">
+    <label>Nom d'utilisateur</label>
+    <input class="form-control mb-2" name="username" required>
+    <label>Mot de passe</label>
+    <input class="form-control mb-2" name="password" type="password" required>
+    <label class="form-check"><input class="form-check-input me-2" type="checkbox" name="is_admin"> Administrateur</label>
+    <button class="btn btn-success mt-2" type="submit">Créer</button>
+  </form>
+
+  <h3>Utilisateurs existants</h3>
+  <table class="table table-striped">
+    <thead><tr><th>Nom</th><th>Rôle</th><th>Actions</th></tr></thead>
+    <tbody>
+      {% for u in users %}
+        <tr>
+          <td>{{ u.username }}</td>
+          <td>{% if u.is_admin %}Admin{% else %}Utilisateur{% endif %}</td>
+          <td>
+            <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin_edit_user', uid=u.id) }}">Éditer</a>
+            <form method="post" action="{{ url_for('admin_delete_user', uid=u.id) }}" style="display:inline" onsubmit="return confirm('Supprimer cet utilisateur ?');">
+              <button class="btn btn-sm btn-outline-danger">Supprimer</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block content %}
+  <h2>Importer un fichier CSV</h2>
+  <p>Le CSV doit avoir les colonnes (au moins) : Nom, Prenom, Telephone, Mail, Campagne, Source. Les en-têtes peuvent être en anglais (name/first_name/email/phone/campaign) également.</p>
+  <form method="post" enctype="multipart/form-data">
+    <input type="file" name="file" accept=".csv" required>
+    <button type="submit">Importer</button>
+  </form>
+  <hr>
+  <h3>Exemple de ligne CSV</h3>
+  <pre>
+Nom,Prenom,Telephone,Mail,Campagne,Source,Notes
+Dupont,Jean,0123456789,jean@example.com,Campagne A,Site Web,"Premier contact"
+  </pre>
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block content %}
+  <h2>Envoyer un message à un utilisateur</h2>
+  <form method="post" class="row g-2 mb-4">
+    <div class="col-md-3">
+      <select class="form-select" name="user_id" required>
+        {% for u in users %}
+          <option value="{{ u.id }}">{{ u.username }}{% if u.is_admin %} (admin){% endif %}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3"><input class="form-control" name="title" placeholder="Titre (optionnel)"></div>
+    <div class="col-md-4"><input class="form-control" name="content" placeholder="Message ou challenge..." required></div>
+    <div class="col-md-2"><button class="btn btn-primary">Envoyer</button></div>
+  </form>
+
+  <h3>Messages récents</h3>
+  {% if messages %}
+    <ul class="list-group">
+      {% for m in messages %}
+        <li class="list-group-item d-flex justify-content-between align-items-start">
+          <div>
+            <div><strong>{{ m.title or '(sans titre)' }}</strong> — {{ m.content }}</div>
+            <div class="small text-muted">À: {{ m.user.username }} — {{ m.created_at.strftime('%Y-%m-%d %H:%M') }}{% if m.sender %} — {{ m.sender.username }}{% endif %}</div>
+          </div>
+          <div class="d-flex flex-column gap-2">
+            <form method="post" action="{{ url_for('mark_message_read', mid=m.id) }}">
+              <button class="btn btn-sm btn-outline-secondary">Marquer lu</button>
+            </form>
+            <form method="post" action="{{ url_for('admin_delete_message', mid=m.id) }}" onsubmit="return confirm('Supprimer ce message ?');">
+              <button class="btn btn-sm btn-danger">Supprimer</button>
+            </form>
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>Aucun message envoyé récemment.</p>
+  {% endif %}
+{% endblock %}

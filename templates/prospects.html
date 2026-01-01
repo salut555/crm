@@ -1,0 +1,184 @@
+{% extends 'base.html' %}
+{% block content %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Prospects</h2>
+    <div>
+      <a class="btn btn-success me-2" href="{{ url_for('new_prospect') }}">Ajouter un prospect</a>
+      <a class="btn btn-secondary" href="{{ url_for('export_csv') }}">Exporter</a>
+    </div>
+  </div>
+
+  <div class="row mb-3">
+    <div class="col-md-3">
+      <div class="kpi p-3">
+        <div class="small text-muted">Total prospects</div>
+        <div class="h3 mb-0">{{ total }}</div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="kpi p-3">
+        <div class="small text-muted">À rappeler (NRP)</div>
+        <div class="h3 mb-0 text-warning">{{ to_call }}</div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="kpi p-3">
+        <div class="small text-muted">RDV</div>
+        <div class="h3 mb-0 text-primary">{{ rdv_count }}</div>
+      </div>
+    </div>
+    <div class="col-md-3 text-end">
+      <form method="get" class="d-flex">
+        <input class="form-control me-2" name="q" placeholder="Recherche (nom/email/tel partiel)" value="{{ q }}">
+        <button class="btn btn-primary">Rechercher</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="mb-3 d-flex gap-2">
+    <div class="btn-group" role="group">
+      <a class="btn btn-outline-primary" href="?filter=today">Aujourd'hui</a>
+      <a class="btn btn-outline-warning" href="?filter=to_call">À rappeler</a>
+      <a class="btn btn-outline-secondary" href="?filter=rdv">RDV</a>
+      <a class="btn btn-outline-info" href="?filter=interessed">Intéressés</a>
+      <a class="btn btn-outline-success" href="?filter=client">Clients</a>
+    </div>
+
+    <form method="get" class="d-flex ms-auto">
+      <select name="status" class="form-select form-select-sm me-2">
+        <option value="">Tous statuts</option>
+        {% for s in status_choices %}
+          <option value="{{ s }}">{{ s }}</option>
+        {% endfor %}
+      </select>
+      <select name="user_id" class="form-select form-select-sm me-2">
+        <option value="">Tous commerciaux</option>
+        {% for u in users %}
+          <option value="{{ u.id }}">{{ u.username }}</option>
+        {% endfor %}
+      </select>
+      <select name="campaign" class="form-select form-select-sm me-2">
+        <option value="">Toutes campagnes</option>
+        {% for c in campaigns %}
+          <option value="{{ c }}">{{ c }}</option>
+        {% endfor %}
+      </select>
+      <button class="btn btn-outline-primary btn-sm">Appliquer</button>
+    </form>
+  </div>
+
+  {% if prospects %}
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Nom</th>
+          <th>Prénom</th>
+          <th>Téléphone</th>
+          <th>Email</th>
+          <th>Campagne</th>
+          <th>Statut</th>
+          <th>Assigné à</th>
+          <th>Prochain rappel</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in prospects %}
+          <tr>
+            <td>{{ p.id }}</td>
+            <td>{{ p.nom }}</td>
+            <td>{{ p.prenom }}</td>
+            <td><a href="tel:{{ p.telephone }}">{{ p.telephone }}</a></td>
+            <td><a href="mailto:{{ p.mail }}">{{ p.mail }}</a></td>
+            <td>{{ p.campagne }}</td>
+            <td><span class="badge bg-{{ status_colors.get(p.status,'secondary') }}">{{ p.status or '-' }}</span></td>
+            <td>{{ p.user.username if p.user else '-' }}</td>
+            <td>{{ p.next_call_at.strftime('%Y-%m-%d %H:%M') if p.next_call_at else '-' }}</td>
+            <td>
+              <a class="btn btn-sm btn-outline-primary" href="{{ url_for('prospect_detail', pid=p.id) }}">Voir</a>
+              <a class="btn btn-sm btn-outline-secondary ms-1" href="{{ url_for('edit_prospect', pid=p.id) }}">Modifier</a>
+              <button class="btn btn-sm btn-outline-info ms-1" data-bs-toggle="modal" data-bs-target="#rdvModal" data-prospect-id="{{ p.id }}" data-prospect-name="{{ p.nom }} {{ p.prenom }}">RDV</button>
+              {% if g.user and g.user.is_admin %}
+                <form method="post" action="{{ url_for('delete_prospect', pid=p.id) }}" style="display:inline;" onsubmit="return confirm('Supprimer le prospect ?');">
+                  <button class="btn btn-sm btn-outline-danger ms-1">Supprimer</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <nav aria-label="Page navigation">
+    <ul class="pagination">
+      {% if page>1 %}
+        <li class="page-item"><a class="page-link" href="?q={{ q }}&page={{ page-1 }}">Préc.</a></li>
+      {% endif %}
+      <li class="page-item active"><span class="page-link">{{ page }}</span></li>
+      {% if more %}
+        <li class="page-item"><a class="page-link" href="?q={{ q }}&page={{ page+1 }}">Suiv.</a></li>
+      {% endif %}
+    </ul>
+  </nav>
+  {% else %}
+    <div class="alert alert-info">Aucun prospect trouvé.</div>
+  {% endif %}
+
+  <!-- Modal RDV (create appointment) -->
+  <div class="modal fade" id="rdvModal" tabindex="-1" aria-labelledby="rdvModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <form method="post" id="rdv-modal-form" action="">
+          <div class="modal-header">
+            <h5 class="modal-title" id="rdvModalLabel">Nouveau RDV</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <div class="mb-2">
+              <label class="form-label">Prospect</label>
+              <input type="text" id="rdv-prospect-name" class="form-control" readonly />
+            </div>
+            <div class="mb-2">
+              <label class="form-label">Date et heure</label>
+              <input name="scheduled_at" id="rdv-scheduled-modal" type="datetime-local" class="form-control" required />
+            </div>
+            <div class="mb-2">
+              <label class="form-label">Note</label>
+              <input name="note" class="form-control" placeholder="Objet / lieu" />
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+            <button type="submit" class="btn btn-primary">Créer RDV</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function(){
+      var rdvModal = document.getElementById('rdvModal');
+      rdvModal.addEventListener('show.bs.modal', function (event) {
+        var button = event.relatedTarget;
+        var pid = button.getAttribute('data-prospect-id');
+        var pname = button.getAttribute('data-prospect-name');
+        var form = document.getElementById('rdv-modal-form');
+        form.action = '/prospect/' + pid + '/appointment';
+        document.getElementById('rdv-prospect-name').value = pname;
+        // set default datetime to now rounded to next 15min
+        var dtInput = document.getElementById('rdv-scheduled-modal');
+        if (!dtInput.value) {
+          var d = new Date();
+          d.setMinutes(Math.ceil(d.getMinutes()/15)*15);
+          var tzOff = d.getTimezoneOffset();
+          var local = new Date(d.getTime() - tzOff*60000);
+          dtInput.value = local.toISOString().slice(0,16);
+        }
+      });
+    });
+  </script>
+{% endblock %}
